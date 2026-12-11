@@ -12,4 +12,4 @@ Reachable only when you type them (Claude Code: `disable-model-invocation: true`
 
 Model- or user-reachable (rich trigger phrasing so the model can reach for them).
 
-- **[merge-branch](./merge-branch/SKILL.md)**: Merge the current Git branch into a target branch, resolve merge conflicts, and clean up the source branch and its linked worktree (if present).
+- **[merge-branch](./merge-branch/SKILL.md)**: Merge the current Git branch into a target branch, resolve merge conflicts, clean up the source branch and its linked worktree (if present), and push the merged target branch to its remote.

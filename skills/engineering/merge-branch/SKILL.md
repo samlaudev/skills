@@ -1,20 +1,20 @@
 ---
 name: merge-branch
-description: Merge the current Git branch into a target branch, resolve any merge conflicts, and clean up the source branch and its linked worktree (if present). Use whenever the user asks to merge the current branch into another branch, merge into main/master/develop, finish a worktree by merging it back, or merge and clean up a feature branch and worktree, including Chinese requests like "合并当前分支", "把当前分支合到 main", "合并分支并清理 worktree", or "合完删分支". Works across Claude Code, Codex, and Antigravity.
+description: Merge the current Git branch into a target branch, resolve any merge conflicts, clean up the source branch and its linked worktree (if present), and push the merged target branch to its remote. Use whenever the user asks to merge the current branch into another branch, merge into main/master/develop, finish a worktree by merging it back, or merge and clean up a feature branch and worktree, including Chinese requests like "合并当前分支", "把当前分支合到 main", "合并分支并清理 worktree", or "合完删分支". Works across Claude Code, Codex, and Antigravity.
 ---
 
 # Merge Branch
 
-Merge the current Git branch into a specified target branch, resolve conflicts if they occur, and safely clean up the linked worktree (if any) and the merged source branch.
+Merge the current Git branch into a specified target branch, resolve conflicts if they occur, safely clean up the linked worktree (if any) and the merged local source branch, and push the merged target branch to its remote.
 
 ## Safety Principles
 
-These guardrails prevent accidental data loss during branch and worktree cleanup:
+These guardrails prevent accidental data loss during branch merge, cleanup, and push:
 
-- **Local-only by default**: Merge locally and delete only the local source branch and its linked worktree. Never run `git push` or delete a remote branch unless the user explicitly asks.
 - **Never discard uncommitted work**: If the source worktree or target worktree has uncommitted changes, stop and ask the user whether to commit, stash, or abort before touching branches or removing any worktree.
-- **Never delete before verifying the merge**: Only remove the linked worktree and delete the source branch after confirming the merge succeeded cleanly and all commits are integrated.
+- **Never delete before verifying the merge**: Only remove the linked worktree and delete the local source branch after confirming the merge succeeded cleanly and all commits are integrated.
 - **Safe branch deletion**: Use `git branch -d` so Git itself verifies full ancestry before deleting. Only use `-D` if the user explicitly requested a `--squash` merge and you have verified the squash commit landed on the target branch.
+- **Safe remote push**: After cleanup, push only the merged target branch with a normal (non-force) push. Never run `git push --force` or `--force-with-lease` automatically, and never delete a remote source branch unless the user explicitly asks. If the user asks for a local-only merge, skip pushing.
 
 ## Workflow
 
@@ -89,10 +89,23 @@ Execute cleanup only after confirming the merge completed cleanly:
    ```
    (Only use `-D` when the user explicitly chose `--squash` and the squash commit is verified on `<target-branch>`.)
 
-### Step 7: Summarize the Result
+### Step 7: Push the Merged Target Branch
+
+Skip this step only if the user explicitly requested a local-only merge. Otherwise, push `<target-branch>` from `<target-dir>`:
+
+1. Check upstream tracking (`git -C <target-dir> rev-parse --abbrev-ref --symbolic-full-name <target-branch>@{upstream}`) and configured remotes (`git -C <target-dir> remote`).
+2. Choose the right push action:
+   - **Upstream already configured**: run `git -C <target-dir> push`.
+   - **No upstream configured, single remote (or `origin` exists)**: run `git -C <target-dir> push -u <remote> <target-branch>` (prefer `origin` when multiple remotes exist; if ambiguous and no `origin`, ask the user which remote to push to).
+   - **No remote configured at all**: skip pushing gracefully and note that the repository has no remote so the merge remains local.
+3. **Handle push failures safely**: If `git push` fails (for example, non-fast-forward rejection because the remote is ahead, auth error, or branch protection), **never force-push**. Report the exact error and suggest safe next steps (such as pulling/rebasing or opening a PR) so the user can decide.
+4. Do not delete the remote source branch (`git push <remote> --delete <source-branch>`) unless the user explicitly asked for it.
+
+### Step 8: Summarize the Result
 
 Report concisely:
 - Merge result: `<source-branch>` merged into `<target-branch>` (fast-forward or merge commit SHA).
 - Conflicts: list of conflicted files and how each was resolved, or "None".
 - Cleanup: linked worktree removed (path, or "No linked worktree") and local branch `<source-branch>` deleted.
-- Reminder: note that changes remain local (not pushed to remote), and if the user's current shell was inside the removed worktree, mention `<target-dir>` so they can switch to it.
+- Remote push: pushed target remote/branch and commit SHA, or why pushing was skipped or failed (such as no remote configured, user requested local-only, or non-fast-forward rejection).
+- Reminder: if the user's current shell was inside the removed worktree, mention `<target-dir>` so they can switch to it.
