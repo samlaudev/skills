@@ -15,6 +15,7 @@
   ],
   "skills": [
     "./skills/engineering/architect-from-spec",
+    "./skills/engineering/merge-branch",
     "./skills/productivity/prompt-optimizer"
   ]
 }

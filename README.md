@@ -33,7 +33,7 @@ Skills are organized into bucket folders under `skills/`, each with its own inde
 
 ## Model-invoked
 
-_None yet._
+- **[merge-branch](./skills/engineering/merge-branch/SKILL.md)**: Merge the current Git branch into a target branch, resolve merge conflicts, and clean up the source branch and its linked worktree (if present).
 
 ## Conventions
 

@@ -1,0 +1,3 @@
+interface:
+  display_name: "Merge Branch"
+  short_description: "Merge current Git branch into target, resolve conflicts, clean up worktree and branch"
